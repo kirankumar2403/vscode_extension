@@ -1,0 +1,75 @@
+{
+  "name": "testapi",
+  "displayName": "testapi",
+  "description": "CodeLens + commands to quickly hit Express-style routes from VS Code.",
+  "version": "0.0.1",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "*"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "testapi.testAPI",
+        "title": "Test API: Send request"
+      },
+      {
+        "command": "testapi.pickAndTestRoute",
+        "title": "Test API: Pick route in file"
+      },
+      {
+        "command": "testapi.testSelectedRoute",
+        "title": "Test API: Test selected route"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "testapi.testSelectedRoute",
+          "when": "editorTextFocus && editorHasSelection",
+          "group": "navigation@testapi"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Test API",
+      "properties": {
+        "testapi.baseUrl": {
+          "type": "string",
+          "default": "http://localhost:3000",
+          "description": "Base URL used when sending API requests."
+        },
+        "testapi.requestTimeoutMs": {
+          "type": "number",
+          "default": 10000,
+          "minimum": 1000,
+          "description": "Request timeout in milliseconds."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "lint": "eslint \"*.js\"",
+    "pretest": "npm run lint",
+    "test": "vscode-test"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "22.x",
+    "@types/vscode": "^1.110.0",
+    "@vscode/test-cli": "^0.0.12",
+    "@vscode/test-electron": "^2.5.2",
+    "eslint": "^9.39.3"
+  },
+  "dependencies": {
+    "@babel/parser": "^7.29.2",
+    "@babel/traverse": "^7.29.0",
+    "axios": "^1.13.6"
+  }
+}
