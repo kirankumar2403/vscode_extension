@@ -1,25 +1,79 @@
 const axios = require('axios');
 const vscode = require('vscode');
+const net = require('net');
+const path = require('path');
+require('dotenv').config({
+    path: vscode.workspace.workspaceFolders?.[0]
+        ? path.join(vscode.workspace.workspaceFolders[0].uri.fsPath, '.env')
+        : undefined
+});
+
+
+
+/**
+ * Detect running backend port
+
+/**
+ * Resolve base URL
+ * Priority: ENV → CONFIG → AUTO-DETECT → DEFAULT
+ */
+async function resolveBaseUrl() {
+    const cfg = vscode.workspace.getConfiguration('testapi');
+
+    console.log("---- BASE URL RESOLUTION ----");
+
+    // 🔥 1. ENV (.env file)
+    const envBase = process.env.BASE_URL;
+    const envPort = process.env.TESTAPI_PORT || process.env.PORT;
+
+    console.log("ENV BASE_URL:", envBase);
+    console.log("ENV PORT:", envPort);
+
+    if (envBase) {
+        console.log("✅ Using BASE_URL from .env");
+        return envBase;
+    }
+
+    if (envPort) {
+        console.log("✅ Using PORT from .env:", envPort);
+        return `http://localhost:${envPort}`;
+    }
+
+    // 🔧 2. VS Code config
+    const configUrl = cfg.get('baseUrl');
+    console.log("CONFIG URL:", configUrl);
+
+    if (configUrl && String(configUrl).trim() !== "") {
+        console.log("✅ Using config URL");
+        return configUrl;
+    }
+
+
+    // ⚠️ 4. Default fallback
+    console.log("⚠️ Falling back to 5000");
+    return 'http://localhost:5000';
+}
 
 /**
  * @param {string} method
- * @param {any} path
+ * @param {string} path
  */
 async function testAPI(method, path) {
     try {
         const normalizedMethod = String(method).toLowerCase();
 
-        // 🔧 Read config from VS Code settings
         const cfg = vscode.workspace.getConfiguration('testapi');
-        const baseUrl = cfg.get('baseUrl', 'http://localhost:5000');
         const timeout = cfg.get('requestTimeoutMs', 10000);
 
-        // ✅ Clean URL (avoid double slashes)
-        const url = `${String(baseUrl).replace(/\/$/, '')}${path}`;
+        const baseUrl = await resolveBaseUrl();
 
-        console.log("🚀 Calling:", method.toUpperCase(), url);
+        console.log("🌐 Final Base URL:", baseUrl);
 
-        // 🔥 Build request config
+        // Safe URL join
+        const url = `${String(baseUrl).replace(/\/$/, '')}/${String(path).replace(/^\//, '')}`;
+
+        console.log("🚀 Calling:", normalizedMethod.toUpperCase(), url);
+
         const config = {
             method: normalizedMethod,
             url,
@@ -30,7 +84,6 @@ async function testAPI(method, path) {
             ...(normalizedMethod !== 'get' ? { data: {} } : {})
         };
 
-        // 🌐 Make API call
         const res = await axios(config);
 
         console.log("✅ Response:", res.status);
@@ -41,18 +94,25 @@ async function testAPI(method, path) {
         };
 
     } catch (rawError) {
-        const err = /** @type {any} */ (rawError);
+        const err = rawError;
 
         if (axios.isAxiosError(err)) {
-            console.error("❌ Full Error:", String(err.message));
+            console.error("❌ Axios Error:");
+            console.error("Message:", err.message);
+            console.error("Code:", err.code);
+            console.error("URL:", err.config?.url);
+
             return {
                 status: err.response?.status || 500,
                 data: err.response?.data || err.message
             };
         }
 
-        const fallbackMessage = err instanceof Error ? err.message : String(err || 'Unknown error');
-        console.error("❌ Full Error:", fallbackMessage);
+        const fallbackMessage =
+            err instanceof Error ? err.message : String(err || 'Unknown error');
+
+        console.error("❌ Error:", fallbackMessage);
+
         return {
             status: 500,
             data: fallbackMessage

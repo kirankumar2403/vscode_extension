@@ -154,6 +154,7 @@ function activate(context) {
     context.subscriptions.push(vscode.window.onDidChangeActiveTextEditor(updateStatusForSelection));
     context.subscriptions.push(vscode.window.onDidChangeTextEditorSelection(updateStatusForSelection));
     updateStatusForSelection();
+    
 
     // Command when clicking "Test API"
     context.subscriptions.push(

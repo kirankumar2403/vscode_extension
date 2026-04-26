@@ -4,7 +4,7 @@
   "description": "CodeLens + commands to quickly hit Express-style routes from VS Code.",
   "version": "0.0.1",
   "engines": {
-    "vscode": "^1.80.0"
+    "vscode": "^1.110.0"
   },
   "categories": [
     "Other"
@@ -42,7 +42,7 @@
       "properties": {
         "testapi.baseUrl": {
           "type": "string",
-          "default": "http://localhost:3000",
+          "default": "",
           "description": "Base URL used when sending API requests."
         },
         "testapi.requestTimeoutMs": {
@@ -70,6 +70,7 @@
   "dependencies": {
     "@babel/parser": "^7.29.2",
     "@babel/traverse": "^7.29.0",
-    "axios": "^1.13.6"
+    "axios": "^1.13.6",
+    "dotenv": "^17.4.2"
   }
 }
